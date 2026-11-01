@@ -7,7 +7,12 @@ authors = [
     { name = "xiao504897", email = "xiao504897@gmail.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "openai>=1.40.0",
+    "pydantic>=2.14.2",
+    "pydantic-settings>=2.16.2",
+    "python-dotenv>=1.0.1",
+]
 
 [project.scripts]
 ai-chat = "ai_chat:main"

@@ -15,9 +15,19 @@
 
 #### 使用说明
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. 确认环境
+```
+python --version
+
+git --version
+```
+第二步：配置git
+```
+git config --global user.name "your name"
+git config --global user.email "your email"
+```
+
+
 
 #### 参与贡献
 
