@@ -5,7 +5,15 @@
 
 #### 软件架构
 软件架构说明
-
+mkdir -p app
+touch app/__init__.py
+touch app/config.py
+touch app/models.py
+touch app/exceptions.py
+touch app/llm_client.py
+touch app/chat_service.py
+touch app/cli.py
+touch .env.example
 
 #### 安装教程
 
