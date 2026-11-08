@@ -3,46 +3,41 @@
 #### 介绍
 我的练习项目
 
-#### 软件架构
-软件架构说明
-mkdir -p app
-touch app/__init__.py
-touch app/config.py
-touch app/models.py
-touch app/exceptions.py
-touch app/llm_client.py
-touch app/chat_service.py
-touch app/cli.py
-touch .env.example
+#安装步骤
 
-#### 安装教程
+#.env配置说明
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+#运行示例
 
-#### 使用说明
+#目录结构说明
+```mermaid
+flowchart LR
+    subgraph Client_Layer["客户端层"]
+        CLI["CLI (Typer)"]
+    end
 
-1. 确认环境
+    subgraph Service_Layer["服务层"]
+        CS["ChatService<br/>多轮会话 · 流式处理"]
+    end
+
+    subgraph Foundation_Layer["基础层"]
+        LC["LLMClient<br/>重试 · 异常封装"]
+        CFG["配置 (Pydantic)"]
+    end
+
+    subgraph External["外部"]
+        API[("DeepSeek API")]
+    end
+
+    CLI -- "用户输入" --> CS
+    CS -- "格式化消息" --> LC
+    LC -- "HTTP 请求" --> API
+    API -- "流式/非流式响应" --> LC
+    LC -- "解析后的结果" --> CS
+    CS -- "回复/Token统计" --> CLI
+
+    CFG -. "读取" .-> LC
 ```
-python --version
-
-git --version
-```
-第二步：配置git
-```
-git config --global user.name "your name"
-git config --global user.email "your email"
-```
-
-
-
-#### 参与贡献
-
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
 
 
 #### 特技
@@ -54,12 +49,4 @@ git config --global user.email "your email"
 5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
 6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
 
-## 261104
-了解到流式输出和非流式输出的区别，
-'''
-response.choices[0].message.content
 
-流式输出：
-for chunk in response:
-    print(chunk.choices[0].delta.content, end="")
-'''
