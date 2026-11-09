@@ -7,110 +7,62 @@ from openai import (
     APITimeoutError,
     OpenAI,
 )
-from config import OLLAMA_API_KEY, OLLAMA_BASE_URL, OLLAMA_MODEL
+from config import settings
+from models import ChatMessage
+from exceptions import LLMTimeoutError, LLMRateLimitError, LLMUpstreamError
 
 logger = logging.getLogger(__name__)
 
-# # 在线调用 DeepSeek 的代码：
-# client = OpenAI(
-#     api_key=API_KEY,
-#     base_url="https://api.deepseek.com",
-# )
 
-# timeout 设长一点：本地 9B 模型首次加载 + 生成可能比较慢
-client = OpenAI(
-    base_url=OLLAMA_BASE_URL,
-    api_key=OLLAMA_API_KEY,
-    timeout=180.0,
-)
-
-MAX_RETRIES = 2  # 失败后最多再重试 2 次
-
-def call_llm(messages: list[dict]) -> str:
-    """调用本地模型，失败时重试；最终失败抛出 RuntimeError。"""
-    last_error: Exception | None = None
-
-    for attempt in range(1, MAX_RETRIES + 2):
-        start = time.perf_counter()
-        try:
-            logger.info(
-                "调用模型 attempt=%d model=%s messages=%d",
-                attempt, OLLAMA_MODEL, len(messages),
-            )
-            response = client.chat.completions.create(
-                model=OLLAMA_MODEL,
-                messages=messages,
-            )
-            content = response.choices[0].message.content
-            elapsed = time.perf_counter() - start
-            logger.info("调用成功 elapsed=%.2fs", elapsed)
-            return content or ""
-
-        except (APIConnectionError, APITimeoutError) as e:
-            last_error = e
-            logger.warning("连接/超时错误 attempt=%d error=%s", attempt, e)
-            if attempt <= MAX_RETRIES:
-                time.sleep(1)
-
-        except APIStatusError as e:
-            last_error = e
-            logger.error("API 状态错误 status=%s error=%s", e.status_code, e)
-            break  # 状态码错误（如模型名不对）重试也没用，直接退出
-
-        except Exception as e:
-            last_error = e
-            logger.exception("未知错误")
-            break
-
-    raise RuntimeError(f"调用模型失败：{last_error}")
-
-def call_llm_stream(messages: list[dict]) -> Iterator[str]:
-    """流式调用本地模型，逐块产出文本。调用方负责累加完整回答。"""
-    last_error: Exception | None = None
-
-    for attempt in range(1, MAX_RETRIES + 2):
-        start = time.perf_counter()
-        try:
-            logger.info(
-                "流式调用 attempt=%d model=%s messages=%d",
-                attempt, OLLAMA_MODEL, len(messages),
-            )
-            stream = client.chat.completions.create(
-                model=OLLAMA_MODEL,
-                messages=messages,
-                stream=True,
-            )
-
-            for chunk in stream:
-                delta = chunk.choices[0].delta
-                # print(delta)  # thinking过程
-                # content 可能为 None 或空字符串，直接跳过
-                if delta.content:
-                    yield delta.content
-
-            elapsed = time.perf_counter() - start
-            logger.info("流式调用完成 elapsed=%.2fs", elapsed)
-            return  # 正常结束
-
-        except (APIConnectionError, APITimeoutError) as e:
-            last_error = e
-            logger.warning("流式连接/超时 attempt=%d error=%s", attempt, e)
-            if attempt <= MAX_RETRIES:
-                time.sleep(1)
-
-        except APIStatusError as e:
-            last_error = e
-            logger.error("流式 API 状态错误 status=%s error=%s", e.status_code, e)
-            raise RuntimeError(f"流式调用失败：{e}") from e
-
-        except Exception as e:
-            logger.exception("流式调用未知错误")
-            raise RuntimeError(f"流式调用失败：{e}") from e
-
-    raise RuntimeError(f"流式调用失败：{last_error}")
-
+class LLMClient:
+    def __init__(self):
+        # self.model = model
+        # self.base_url = base_url
+        # self.api_key = api_key
+        self.client = OpenAI(
+            base_url=settings.base_url,
+            api_key=settings.api_key,
+            timeout=180.0,
+            max_retries=2,
+        )
+    def chat(self, messages: list[ChatMessage], stream: bool = False) -> str:
+        """调用模型，返回文本回答。
+        """
+        # 把Pydantic对象转成dict格式，因为api需要dict
+        formatted_messages=[{"role": msg.role, "content": msg.content} for msg in messages]
+        retries=0
+        while retries<=settings.max_retries:
+            try:
+                # 发起请求
+                response = self.client.chat.completions.create(
+                    model=settings.model,
+                    messages=formatted_messages,
+                    stream=stream,
+                )
+                # content = response.choices[0].message.content
+                # return content or ""
+                return response
+            except APITimeoutError as e:
+                print(f'[warning]: model request timeout, prepare the {retries + 1}th retry')
+                retries += 1
+                if retries >= settings.max_retries:
+                    raise LLMTimeoutError(f'requestion timeout, had retryed {settings.max_retries} times') from e
+                time.sleep(1*retries)  # 每次重试间隔增加1秒
+            
+            except LLMRateLimitError as e:
+                raise LLMRateLimitError('model rate limit, please try again later') from e
+            
+            except LLMUpstreamError as e:
+                raise LLMUpstreamError(f'model upstream error: {e}') from e
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    answer = call_llm([{"role": "user", "content": "用一句话解释什么是函数"}])
-    print(answer)
+    client = LLMClient()
+    msgs = [ChatMessage(role="user", content="introduct yourself to me")]
+    print('model using ...')
+    try:
+        # 目前先测非流式
+        response = client.chat(msgs, stream=False)
+        print('\n model response:', response.choices[0].message.content)
+        print('\n token usage:', response.usage)
+    except Exception as e:
+        print(f'\n [catch customed error]: {type(e).__name__} - {e}')
