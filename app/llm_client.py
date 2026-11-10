@@ -7,9 +7,9 @@ from openai import (
     APITimeoutError,
     OpenAI,
 )
-from config import settings
-from models import ChatMessage
-from exceptions import LLMTimeoutError, LLMRateLimitError, LLMUpstreamError
+from app.config import settings
+from app.models import ChatMessage
+from app.exceptions import LLMTimeoutError, LLMRateLimitError, LLMUpstreamError
 
 logger = logging.getLogger(__name__)
 

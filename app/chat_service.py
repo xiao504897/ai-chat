@@ -1,5 +1,5 @@
-from llm_client import LLMClient
-from models import ChatMessage
+from app.llm_client import LLMClient
+from app.models import ChatMessage
 
 class ChatService:
     def __init__(self):

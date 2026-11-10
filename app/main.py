@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from app.models import Usage, ChatRequest, ChatResponse
+from app.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUpstreamError
+from app.chat_service import ChatService
 
 app = FastAPI(title='AI chat API', version='0.1.0')
+chat_service = ChatService()
 
 @app.get('/')
 def root():
@@ -15,3 +19,30 @@ def echo(item_id: int, q: str = 'default'):
         'q': q,
         'item_type': type(item_id).__name__
     }
+
+@app.post('/chat', response_model=ChatResponse)
+def chat(request: ChatRequest):
+    # no-stream session interface
+    try:
+        # 注意：W1 的 ChatService.chat 在非流式时返回 (reply_content, usage)
+        context, usage = chat_service.chat(
+            session_id=request.session_id,
+            user_input=request.messages[-1].content,
+            stream=False
+        )
+
+        return ChatResponse(
+            content=context,
+            usage=Usage(
+                prompt_tokens=usage.prompt_tokens if usage else 0,
+                completion_tokens=usage.completion_tokens if usage else 0,
+                total_tokens=usage.total_tokens if usage else 0
+            ),
+        )
+
+    except LLMRateLimitError as e:
+        raise HTTPException(status_code=504, detail=str(e))
+    except LLMTimeoutError as e:
+        raise HTTPException(status_code=429, detail=str(e))
+    except LLMUpstreamError as e:
+        raise HTTPException(status_code=502, detail=str(e))
