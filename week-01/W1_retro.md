@@ -40,3 +40,4 @@ What’s your timezone, and do you want news focused on **research papers, indus
 异常流转：一次请求从 CLI 到模型再返回，经过了哪些模块？如果超时，异常在哪一层被捕获、转换和抛出？
 
 并发瓶颈：如果 100 个用户同时对话，当前设计哪里会先崩？为什么？（提示：内存会话存储、同步阻塞）
+

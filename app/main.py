@@ -1,4 +1,6 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import StreamingResponse
+import json
 from app.models import Usage, ChatRequest, ChatResponse
 from app.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUpstreamError
 from app.chat_service import ChatService
@@ -46,3 +48,26 @@ def chat(request: ChatRequest):
         raise HTTPException(status_code=429, detail=str(e))
     except LLMUpstreamError as e:
         raise HTTPException(status_code=502, detail=str(e))
+
+@app.post('/chat/stream')
+def chat_stream(request: ChatRequest, req: Request):
+    def event_generater():
+        
+        for token in chat_service.stream_chat(
+            session_id=request.session_id,
+            messages=request.messages
+        ):
+
+        # SSE ,
+            yield f'data: {json.dumps({'token': token})}\n\n'
+        yield f'data: {json.dumps({'token': token})}\n\n'
+
+    return StreamingResponse(
+        event_generater(),
+        media_type='text/event-stream',
+        headers={
+            'Cache-Contral': 'no-cache',
+            'connection': 'keep-alive',
+            'X-accel-Buffering': 'no'
+        }
+    )
