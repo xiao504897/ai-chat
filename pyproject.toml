@@ -13,6 +13,7 @@ dependencies = [
     "pydantic>=2.14.2",
     "pydantic-settings>=2.16.2",
     "python-dotenv>=1.0.1",
+    "sqlalchemy>=2.1.8",
     "typer>=0.28.0",
     "uvicorn>=0.54.0",
 ]

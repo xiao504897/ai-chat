@@ -6,16 +6,19 @@ from app.models import Usage, ChatRequest, ChatResponse
 from app.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUpstreamError
 from app.chat_service import ChatService
 from app.dps import get_chat_service
+from app.config import settings
 
 app = FastAPI(title='AI chat API', version='0.1.0')
 chat_service = ChatService()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # 开发阶段允许所有，上线时改成你的域名
+    allow_origins=settings.cors_origins,
+    # allow_origins=["*"],  # 开发阶段允许所有，上线时改成你的域名
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "Authorization"],
+    max_age=3600,
 )
 
 @app.exception_handler(LLMTimeoutError)

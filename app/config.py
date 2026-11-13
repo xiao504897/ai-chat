@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     timeout: int = Field(default=30, description="请求超时时间(秒)")
     max_retries: int = Field(default=2, description="最大重试次数")
 
+    # cors白名单字段
+    cors_origins: list[str] = Field(default=["http://localhost:5173"], description="allowed origin cors")
+
     # 告诉 Pydantic 从 .env 文件读取配置，且忽略多余字段
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
