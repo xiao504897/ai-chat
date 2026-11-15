@@ -5,8 +5,11 @@ from openai import (
     APIConnectionError,
     APIStatusError,
     APITimeoutError,
-    OpenAI,
+    OpenAI, Stream, 
 )
+from openai.types.chat import ChatCompletionChunk, ChatCompletion
+from typing import Union
+
 from app.config import settings
 from app.models import ChatMessage
 from app.exceptions import LLMTimeoutError, LLMRateLimitError, LLMUpstreamError
@@ -22,10 +25,10 @@ class LLMClient:
         self.client = OpenAI(
             base_url=settings.base_url,
             api_key=settings.api_key,
-            timeout=180.0,
+            timeout=30.0,
             max_retries=2,
         )
-    def chat(self, messages: list[ChatMessage], stream: bool = False) -> str:
+    def chat(self, messages: list[ChatMessage], stream: bool = False) -> Union[ChatCompletion, Stream[ChatCompletionChunk]]:
         """调用模型，返回文本回答。
         """
         # 把Pydantic对象转成dict格式，因为api需要dict
@@ -38,6 +41,7 @@ class LLMClient:
                     model=settings.model,
                     messages=formatted_messages,
                     stream=stream,
+                    # stream_options={"include_usage": True},
                 )
                 # content = response.choices[0].message.content
                 # return content or ""
@@ -60,9 +64,16 @@ if __name__ == "__main__":
     msgs = [ChatMessage(role="user", content="introduct yourself to me")]
     print('model using ...')
     try:
-        # 目前先测非流式
-        response = client.chat(msgs, stream=False)
-        print('\n model response:', response.choices[0].message.content)
-        print('\n token usage:', response.usage)
+        # # 目前先测非流式
+        # response = client.chat(msgs, stream=False)
+        # print('\n model response:', response.choices[0].message.content)
+        # print('\n token usage:', response.usage.total_tokens)
+        # 测试流式
+        response = client.chat(msgs, stream=True)
+        for chunk in response:
+            if chunk.choices and chunk.choices[0].delta.content:
+                print(chunk, end='\n', flush=True)
+            if chunk.usage:
+                print('\n token usage:', chunk)
     except Exception as e:
         print(f'\n [catch customed error]: {type(e).__name__} - {e}')

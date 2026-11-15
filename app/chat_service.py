@@ -1,5 +1,5 @@
 from app.llm_client import LLMClient
-from app.models import ChatMessage
+from app.models import ChatMessage, Usage
 
 class ChatService:
     def __init__(self):
@@ -23,30 +23,14 @@ class ChatService:
         # 4 调用LLM
         response = self.llm_client.chat(history, stream=stream)
 
-        if stream:
-            return self._process_stream(history, response)
+        # if stream:
+        #     return self._process_stream(history, response)
 
-        else:
-            # 非流式
-            reply_content = response.choices[0].message.content
-            history.append(ChatMessage(role='assistant', content=reply_content))
-            return reply_content, response.usage
-
-    def _process_stream(self, history, stream_obj):
-        # 处理流式响应，累计文本并最终保存到历史
-        collected_content=''
-        try:
-            for chunk in stream_obj:
-                # 安全判断：choices内容可能为空，delta内容可能为空
-                if chunk.choices and chunk.choices[0].delta.content:
-                    delta = chunk.choices[0].delta.content
-                    collected_content += delta
-                    yield delta  #逐字产出给上层
-
-        finally:
-            # 无论正常结束还是异常，都把已收到的内容存回历史
-            if collected_content:
-                history.append(ChatMessage(role='assistant', content=collected_content))
+        # else:
+        #     # 非流式
+        reply_content = response.choices[0].message.content
+        history.append(ChatMessage(role='assistant', content=reply_content))
+        return reply_content, response.usage
 
     def stream_chat(self,session_id: str, messages: list[ChatMessage]):
         
@@ -61,13 +45,37 @@ class ChatService:
 
         # 2. 遍历流，把每一小块文本 yield 出去
         for chunk in response_stream:
-            # if chunk.usage:
 
             # 必须做非空判断，因为第一个包可能是 role，最后一个包可能是 usage，没有正文
             if chunk.choices and chunk.choices[0].delta.content:
                 token = chunk.choices[0].delta.content
-                yield token
-                
-            # (可选) 如果你昨天加上了 include_usage，可以在这里捕获 usage 并打印或记录
-            # if hasattr(chunk, 'usage') and chunk.usage:
-            #     print(f"\n[Token 消耗]: {chunk.usage.total_tokens}")
+                yield ("token", token)
+
+            if chunk.usage is not None:
+                yield ("usage", chunk.usage)
+            # if chunk.usage:
+            #     # usage: Usage = chunk.usage
+            #     yield token, usage
+            
+if __name__ == "__main__":
+    service = ChatService()
+    session_id = "test_session"
+    user_input = "Hello, how are you?"
+    print("=== Non-streaming chat ===")
+    reply, usage = service.chat(session_id, user_input, stream=False)
+    print(f"Reply: {reply}")
+    print(f"Usage: {usage}")
+
+    print("\n=== Streaming chat ===")
+    last_usage = None
+    for kind, payload in service.stream_chat(session_id, [ChatMessage(role="user", content=user_input)]):
+        if kind == "token":
+            print(payload, end='', flush=True)
+        elif kind == "usage":
+            last_usage = payload
+
+    if last_usage is not None:
+        print(f"\n[Token 消耗]: {last_usage.total_tokens, last_usage.prompt_tokens, last_usage.completion_tokens}")
+        # if usage:
+        #     print(f"\n[Token 消耗]: {usage.total_tokens, usage.prompt_tokens, usage.completion_tokens}")
+        

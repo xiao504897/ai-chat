@@ -78,26 +78,40 @@ def chat(
     #     raise HTTPException(status_code=502, detail=str(e))
 
 @app.post('/chat/stream')
-def chat_stream(request: ChatRequest, req: Request):
-    def event_generater():
+def chat_stream(request: ChatRequest):
+    def event_generator():
+        last_usage = None
         try:
-            for token in chat_service.stream_chat(
+            for kind, payload in chat_service.stream_chat(
                 session_id=request.session_id,
                 messages=request.messages
             ):
-
-            # SSE ,
-                yield f'data: {json.dumps({'token': token})}\n\n'
-            yield f'data: {json.dumps({'token': token})}\n\n'
+                if kind == "token":
+                    token = payload
+                    yield f'data: {json.dumps({"token": token})}\n\n'
+                elif kind == "usage":
+                    last_usage = payload
+            if last_usage is not None:
+                yield f'data: {json.dumps({
+                    "done": True, 
+                    "usage": {
+                        "prompt_tokens": last_usage.prompt_tokens,
+                        "completion_tokens": last_usage.completion_tokens,
+                        "total_tokens": last_usage.total_tokens
+                    }
+                })
+                }\n\n'
+            else:
+                yield f'data: {json.dumps({'done': True})}\n\n'
         except Exception as e:
             yield f'data: {json.dumps({'error': str(e)})}\n\n'
 
     return StreamingResponse(
-        event_generater(),
+        event_generator(),
         media_type='text/event-stream',
         headers={
-            'Cache-Contral': 'no-cache',
-            'connection': 'keep-alive',
-            'X-accel-Buffering': 'no'
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
+            'X-Accel-Buffering': 'no'
         }
     )
