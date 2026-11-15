@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, Request, Depends
 from fastapi.responses import StreamingResponse, JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 import json
+import logging
 from app.models import Usage, ChatRequest, ChatResponse
 from app.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUpstreamError
 from app.chat_service import ChatService
@@ -10,6 +11,8 @@ from app.config import settings
 
 app = FastAPI(title='AI chat API', version='0.1.0')
 chat_service = ChatService()
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 
 app.add_middleware(
     CORSMiddleware,
@@ -104,7 +107,10 @@ def chat_stream(request: ChatRequest):
             else:
                 yield f'data: {json.dumps({'done': True})}\n\n'
         except Exception as e:
+            logger.exception(f"Error during streaming chat session {request.session_id}: {e}")
             yield f'data: {json.dumps({'error': str(e)})}\n\n'
+        finally:
+            logger.info(f"Stream chat session {request.session_id} completed.")
 
     return StreamingResponse(
         event_generator(),
