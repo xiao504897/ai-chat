@@ -16,7 +16,7 @@ class Usage(BaseModel):
 class ChatRequest(BaseModel):
     """客户端发来的请求模型"""
     session_id: str = Field(default="default", description="会话 ID")
-    messages: list[ChatMessage] = Field(..., description="对话历史列表")
+    messages: list[ChatMessage] = Field(..., min_length=1, description="对话历史列表")
     stream: bool = Field(default=False, description="是否流式输出")
 
 class ChatResponse(BaseModel):
