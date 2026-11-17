@@ -1,6 +1,5 @@
 import logging
 import time
-from collections.abc import Iterator
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -41,22 +40,22 @@ class LLMClient:
                     model=settings.model,
                     messages=formatted_messages,
                     stream=stream,
-                    stream_options={"include_usage": True},
+                    **kwarg
                 )
                 # content = response.choices[0].message.content
                 # return content or ""
                 return response
             except APITimeoutError as e:
-                print(f'[warning]: model request timeout, prepare the {retries + 1}th retry')
+                logger.warning(f'model request timeout, prepare the {retries + 1}th retry')
                 retries += 1
                 if retries >= settings.max_retries:
-                    raise LLMTimeoutError(f'requestion timeout, had retryed {settings.max_retries} times') from e
+                    raise LLMTimeoutError(f'request timeout, had retryed {settings.max_retries} times') from e
                 time.sleep(1*retries)  # 每次重试间隔增加1秒
             
-            except LLMRateLimitError as e:
+            except APIStatusError as e:
                 raise LLMRateLimitError('model rate limit, please try again later') from e
             
-            except LLMUpstreamError as e:
+            except APIConnectionError as e:
                 raise LLMUpstreamError(f'model upstream error: {e}') from e
 
 if __name__ == "__main__":
