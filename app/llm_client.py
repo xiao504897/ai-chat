@@ -25,8 +25,8 @@ class LLMClient:
         self.client = OpenAI(
             base_url=settings.base_url,
             api_key=settings.api_key,
-            timeout=30.0,
-            max_retries=2,
+            timeout=settings.timeout,
+            max_retries=settings.max_retries,
         )
     def chat(self, messages: list[ChatMessage], stream: bool = False) -> Union[ChatCompletion, Stream[ChatCompletionChunk]]:
         """调用模型，返回文本回答。
@@ -41,7 +41,7 @@ class LLMClient:
                     model=settings.model,
                     messages=formatted_messages,
                     stream=stream,
-                    # stream_options={"include_usage": True},
+                    stream_options={"include_usage": True},
                 )
                 # content = response.choices[0].message.content
                 # return content or ""

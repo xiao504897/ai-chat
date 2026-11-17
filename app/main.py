@@ -61,7 +61,6 @@ def chat(
     context, usage = chat_service.chat(
         session_id=request.session_id,
         user_input=request.messages[-1].content,
-        stream=False
     )
 
     return ChatResponse(
