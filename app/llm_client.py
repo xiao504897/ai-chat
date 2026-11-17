@@ -33,6 +33,8 @@ class LLMClient:
         # 把Pydantic对象转成dict格式，因为api需要dict
         formatted_messages=[{"role": msg.role, "content": msg.content} for msg in messages]
         retries=0
+
+        kwarg["stream_options"] = {"include_usage": True} if stream else None
         while retries<=settings.max_retries:
             try:
                 # 发起请求
@@ -63,16 +65,16 @@ if __name__ == "__main__":
     msgs = [ChatMessage(role="user", content="introduct yourself to me")]
     print('model using ...')
     try:
-        # # 目前先测非流式
-        # response = client.chat(msgs, stream=False)
-        # print('\n model response:', response.choices[0].message.content)
-        # print('\n token usage:', response.usage.total_tokens)
-        # 测试流式
-        response = client.chat(msgs, stream=True)
-        for chunk in response:
-            if chunk.choices and chunk.choices[0].delta.content:
-                print(chunk, end='\n', flush=True)
-            if chunk.usage:
-                print('\n token usage:', chunk)
+        # 目前先测非流式
+        response = client.chat(msgs, stream=False)
+        print('\n model response:', response.choices[0].message.content)
+        print('\n token usage:', response.usage.total_tokens)
+        # # 测试流式
+        # response = client.chat(msgs, stream=True)
+        # for chunk in response:
+        #     if chunk.choices and chunk.choices[0].delta.content:
+        #         print(chunk, end='\n', flush=True)
+        #     if chunk.usage:
+        #         print('\n token usage:', chunk)
     except Exception as e:
         print(f'\n [catch customed error]: {type(e).__name__} - {e}')
