@@ -34,7 +34,6 @@ class LLMClient:
         formatted_messages=[{"role": msg.role, "content": msg.content} for msg in messages]
         retries=0
 
-        kwarg["stream_options"] = {"include_usage": True} if stream else None
         while retries<=settings.max_retries:
             try:
                 # 发起请求
@@ -42,7 +41,7 @@ class LLMClient:
                     model=settings.model,
                     messages=formatted_messages,
                     stream=stream,
-                    **kwarg
+                    stream_options={"include_usage": True} if stream else None,
                 )
                 # content = response.choices[0].message.content
                 # return content or ""
