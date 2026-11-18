@@ -65,7 +65,6 @@ class ChatService:
                 yield ("usage", chunk.usage)
         # 3. 最后把 assistant 的完整回复也加到 history 里
         history.append(ChatMessage(role='assistant', content=content))
-        print(f"history after streaming chat: {history}")
             
 if __name__ == "__main__":
     service = ChatService()
