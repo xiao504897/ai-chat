@@ -28,7 +28,16 @@ class LLMClient:
             max_retries=settings.max_retries,
         )
     def chat(self, messages: list[ChatMessage], stream: bool = False) -> Union[ChatCompletion, Stream[ChatCompletionChunk]]:
-        """调用模型，返回文本回答。
+        """调用模型接口，把 SDK 的原始响应直接返回。
+
+        Args:
+            messages: 已组装好的对话历史（role/content）。
+            stream: True 返回 chunk 迭代器（需自行解析）；False 返回完整 ChatCompletion。
+
+        Raises:
+            LLMTimeoutError: 请求超时（SDK 已按 max_retries 重试过）。
+            LLMRateLimitError: 上游返回 429。
+            LLMUpstreamError: 其余 HTTP 状态错误，或 DNS/TCP 连接失败。
         """
         # 把Pydantic对象转成dict格式，因为api需要dict
         formatted_messages=[{"role": msg.role, "content": msg.content} for msg in messages]
