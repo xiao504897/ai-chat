@@ -10,7 +10,6 @@ from app.dps import get_chat_service
 from app.config import settings
 
 app = FastAPI(title='AI chat API', version='0.1.0')
-chat_service = ChatService()
 logger = logging.getLogger(__name__)
 logging.basicConfig(level=logging.INFO)
 
@@ -58,7 +57,7 @@ def chat(
     # no-stream session interface
     # try:
         # 注意：W1 的 ChatService.chat 在非流式时返回 (reply_content, usage)
-    context, usage = chat_service.chat(
+    context, usage = service.chat(
         session_id=request.session_id,
         user_input=request.messages[-1].content,
     )
@@ -80,11 +79,11 @@ def chat(
     #     raise HTTPException(status_code=502, detail=str(e))
 
 @app.post('/chat/stream')
-def chat_stream(request: ChatRequest):
+def chat_stream(request: ChatRequest, service: ChatService = Depends(get_chat_service)):
     def event_generator():
         last_usage = None
         try:
-            for kind, payload in chat_service.stream_chat(
+            for kind, payload in service.stream_chat(
                 session_id=request.session_id,
                 messages=request.messages
             ):
