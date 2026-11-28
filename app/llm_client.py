@@ -32,32 +32,28 @@ class LLMClient:
         """
         # 把Pydantic对象转成dict格式，因为api需要dict
         formatted_messages=[{"role": msg.role, "content": msg.content} for msg in messages]
-        retries=0
 
-        while retries<=settings.max_retries:
-            try:
-                # 发起请求
-                response = self.client.chat.completions.create(
-                    model=settings.model,
-                    messages=formatted_messages,
-                    stream=stream,
-                    stream_options={"include_usage": True} if stream else None,
-                )
-                # content = response.choices[0].message.content
-                # return content or ""
-                return response
-            except APITimeoutError as e:
-                logger.warning(f'model request timeout, prepare the {retries + 1}th retry')
-                retries += 1
-                if retries >= settings.max_retries:
-                    raise LLMTimeoutError(f'request timeout, had retryed {settings.max_retries} times') from e
-                time.sleep(1*retries)  # 每次重试间隔增加1秒
-            
-            except APIStatusError as e:
+        try:
+            # 发起请求
+            response = self.client.chat.completions.create(
+                model=settings.model,
+                messages=formatted_messages,
+                stream=stream,
+                stream_options={"include_usage": True} if stream else None,
+            )
+            # content = response.choices[0].message.content
+            # return content or ""
+            return response
+        except APITimeoutError as e:
+            raise LLMTimeoutError(f'request timeout, had retryed {settings.max_retries} times') from e        
+        except APIStatusError as e:
+            logger.error(f"{e.status_code}")
+            if e.status_code == 429:
                 raise LLMRateLimitError('model rate limit, please try again later') from e
-            
-            except APIConnectionError as e:
-                raise LLMUpstreamError(f'model upstream error: {e}') from e
+            raise LLMUpstreamError(f'model api error: HTTP {e.status_code}') from e
+        
+        except APIConnectionError as e:
+            raise LLMUpstreamError(f'model upstream error: {e}') from e
 
 if __name__ == "__main__":
     client = LLMClient()
