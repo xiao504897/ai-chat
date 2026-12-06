@@ -45,6 +45,23 @@ uv run uvicorn app.main:app --reload
 
 > 仓库里的 `.env.example` 是早期模板（含未使用的 `DEEPSEEK_API_KEY` 与"本地配置"块），字段以本表为准。
 
+## 部署
+
+完整十步重装流程（命令 / 判据 / 失败回滚）见 [`docs/deploy-runbook.md`](docs/deploy-runbook.md)。装完用这三条自证：
+
+```bash
+# 1. 后端存活（systemd 托管，应返回 JSON 而不是连接拒绝）
+curl -s http://127.0.0.1:8000/
+# 2. SSE 逐帧（应看到一串 data: 帧逐步输出，而非一次性大响应）
+curl -sN -X POST http://127.0.0.1/api/chat/stream \
+  -H "Content-Type: application/json" \
+  -d '{"session_id":"s1","messages":[{"role":"user","content":"hi"}]}'
+# 3. 公网首页（浏览器打开 http://<公网IP>/ 能对话；本机也可用）
+curl -I http://127.0.0.1/
+```
+
+安全基线：SSH 只认 key（`PasswordAuthentication no`）、`ufw` 只放 22/80/443、`fail2ban` 保护 SSH。**443 归自建 xray，上 HTTPS 前先决定谁让位。**
+
 ## 接口
 
 ### POST /chat —— 非流式
