@@ -1,3 +1,4 @@
+> ⚠️ 草案，仅留作架构说明；命令与配置以 `docs/deploy-runbook.md` 和 `deploy/` 为准。
 用户浏览器
     │
     ▼
