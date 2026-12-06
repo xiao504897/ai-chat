@@ -31,3 +31,28 @@
 ## 附注（本周实测，写给未来的自己）
 - 公网扫描是常态：`access.log` 里会出现 `PRI * HTTP/2.0` 400、`/Bin/ScreenConnect.*.msi` 这类探测；被 `try_files` 兜成 206/200，**返回的是自家首页，不是漏洞**。
 - 白天 RTT 168ms、晚高峰 201ms（丢包 10%/20%），属时段性波动，不是服务器问题。
+
+### 日志取证字段（`rt` / `urt`，站点引用前必须先装）
+
+`log_format` 只能写在 `http {}` 里，所以单独放 `conf.d/`；站点里的 `access_log ... main_ext` 依赖它，**顺序反了会 `nginx -t` 失败**。
+
+```bash
+sudo tee /etc/nginx/conf.d/log_format.conf >/dev/null <<'EOF'
+log_format main_ext '$remote_addr rt=$request_time urt=$upstream_response_time st=$status';
+EOF
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+判据：`sudo tail -n 3 /var/log/nginx/ai-chat.access.log` 出现 `rt=... urt=...`，且 **`rt ≥ urt`**（总耗时不可能小于后端耗时）。若报 `No such file`，说明站点配置里还没写 `access_log ... main_ext`（见 `deploy/nginx-ai-chat.conf`）。
+
+### 缓冲 A/B 对照（2026-12-06 实测，销 D3 挂账）
+
+装置：同一问题逼出 **77,469 B** 长回答（>10KB，量级有效）；80 = 线上 `proxy_buffering off`，8081 = 临时 `proxy_buffering on` + `proxy_ignore_headers X-Accel-Buffering;`；`gzip off`。
+
+| 端口 | 缓冲 | 响应字节 | 首字节 ttfb | 总时长 | 结论 |
+| :-- | :-- | --: | --: | --: | :-- |
+| 80 | `off` | 77,469 B | **0.003 s** | 16.43 s | 响应头/首包立即回，逐帧透传 |
+| 8081 | `on`（忽略后端头） | 77,402 B | **2.119 s** | 9.44 s | 首字节延迟 ≈2.1 s，等第一个 4KB 缓冲块填满才下发 |
+
+**结论**：`proxy_buffering on` 会把「响应头 + 第一批 body」一起压进缓冲，首字节延迟约 2.1 秒——用户感知就是"点了发送，两秒后才开始出字"。SSE 必须关缓冲（`proxy_buffering off` 或后端 `X-Accel-Buffering: no`，任一即可）。
+**读数提醒**：① 两行 `总时长` **不可比**（同题不同次，上游生成速度波动达 75%），只有同条件并排的 `ttfb` 是有效判据；② `while read; date` 逐行打点会为每行起一个 `date` 子进程（≈2.7ms/行），把 4KB 突发批次抹平成均匀间隔，**`maxgap` 抓不到攒包，别用它下结论**；③ 本机 nginx 1.18.0，`gzip_types` 不含 `text/event-stream`，gzip 与攒包无关。
