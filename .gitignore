@@ -5,3 +5,4 @@ __pycache__/
 chat.db
 .vscode/
 scratch/
+rag/samples/*
