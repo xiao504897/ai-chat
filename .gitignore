@@ -6,3 +6,4 @@ chat.db
 .vscode/
 scratch/
 rag/samples/*
+rag/.cache/
