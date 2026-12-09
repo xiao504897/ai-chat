@@ -26,6 +26,12 @@ class Settings(BaseSettings):
     # 告诉 Pydantic 从 .env 文件读取配置，且忽略多余字段
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
+        # ---------- embedding 接口（可以和对话模型不是同一家）----------
+    embed_api_key: str = Field(default="", description="embedding 专用 API Key")
+    embed_base_url: str = Field(default="https://api.siliconflow.cn/v1", description="embedding 接口地址（OpenAI 兼容）")
+    embed_model: str = Field(default="BAAI/bge-m3", description="embedding 模型名")
+    embed_batch_size: int = Field(default=16, description="单次请求最多几条文本")
+
 # 实例化一个全局配置对象供其他模块使用
 settings = Settings()
 
