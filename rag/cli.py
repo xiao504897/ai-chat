@@ -1,7 +1,8 @@
+# 标准库
 from pathlib import Path
-
-import typer
-
+import typer, time, math
+# 自定义库
+from rag.embed import embed_texts
 from rag.chunking import chunk_pages
 from rag.loaders import extract_pdf
 
@@ -49,6 +50,31 @@ def chunk(
         typer.echo(f"[chunk {c.index}] 页 {c.page_start}-{c.page_end} 长 {len(c.text)}")
         typer.echo(c.text[:200])
 
+@app.command()
+def embed(
+    path: Path = typer.Argument(..., help="PDF 文件路径"),
+    limit: int = typer.Option(0, help="只向量化前 N 块（0 = 全部）"),
+    no_cache: bool = typer.Option(False, "--no-cache", help="绕开本地缓存（验证确定性时用）"),
+) -> None:
+    """把 PDF 分块后逐块向量化：打印条数 / 维度 / 耗时 / 首条前 5 个值。"""
+    pages = extract_pdf(path)
+    chunks = chunk_pages(pages)
+    texts = [c.text for c in chunks]
+    if limit:
+        texts = texts[:limit]
+    if not texts:
+        typer.echo("没有切出任何块，可能是扫描件（无文本层），需要 OCR。")
+        raise typer.Exit(code=1)
+
+    start = time.perf_counter()
+    vectors = embed_texts(texts, use_cache=not no_cache)
+    cost = time.perf_counter() - start
+
+    first = vectors[0]
+    norm = math.sqrt(sum(x * x for x in first))
+    typer.echo(f"条数: {len(vectors)}  维度: {len(first)}  耗时: {cost:.2f}s")
+    typer.echo(f"首条前 5 值: {[round(x, 5) for x in first[:5]]}")
+    typer.echo(f"首条模长: {norm:.6f}（归一化后应为 1.0）")
 
 if __name__ == "__main__":
     app()
