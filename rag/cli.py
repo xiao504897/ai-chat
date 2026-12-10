@@ -5,6 +5,7 @@ import typer, time, math
 from rag.embed import embed_texts
 from rag.chunking import chunk_pages
 from rag.loaders import extract_pdf
+from rag.retrieve import INDEX_FILE, build_index, search as retrieve_search
 
 app = typer.Typer(help="手搓 RAG 工具链：解析 → 分块 → 检索 → 问答", no_args_is_help=True)
 
@@ -75,6 +76,40 @@ def embed(
     typer.echo(f"条数: {len(vectors)}  维度: {len(first)}  耗时: {cost:.2f}s")
     typer.echo(f"首条前 5 值: {[round(x, 5) for x in first[:5]]}")
     typer.echo(f"首条模长: {norm:.6f}（归一化后应为 1.0）")
+
+@app.command()
+def index(
+    path: Path = typer.Argument(..., help="PDF 文件路径"),
+    size: int = typer.Option(500, help="每块目标字符数"),
+    overlap: int = typer.Option(100, help="相邻块重叠字符数"),
+) -> None:
+    """建索引：解析 → 分块 → 向量化 → 落盘（向量走缓存，第二次几乎免费）。"""
+    pages = extract_pdf(path)
+    chunks = chunk_pages(pages, chunk_size=size, overlap=overlap)
+    if not chunks:
+        typer.echo("没有切出任何块，可能是扫描件（无文本层），需要 OCR。")
+        raise typer.Exit(code=1)
+    data = build_index(chunks)
+    typer.echo(f"索引已写入 {INDEX_FILE}")
+    typer.echo(f"  条数 {len(data['texts'])}  维度 {data['dim']}  模型 {data['embed_model']}")
+
+
+@app.command()
+def search(
+    query: str = typer.Argument(..., help="问题（自然语言）"),
+    top_k: int = typer.Option(5, "--top-k", help="返回前 K 条"),
+) -> None:
+    """按问题检索 Top-K 块：打印分数 / 页码 / 原文片段。"""
+    hits = retrieve_search(query, top_k=top_k)
+    if not hits:
+        typer.echo("没有命中任何块。")
+        raise typer.Exit(code=1)
+    typer.echo(f"查询: {query}  |  Top-{len(hits)}  |  全表扫描 {hits[0]['elapsed'] * 1000:.0f}ms")
+    for rank, h in enumerate(hits, 1):
+        typer.echo("-" * 60)
+        typer.echo(f"[{rank}] 分数 {h['score']:.4f}  chunk {h['chunk_index']}  "
+                   f"第 {h['page_start']} 页起 / 第 {h['page_end']} 页止")
+        typer.echo("    " + h["text"][:120].replace("\n", " "))
 
 if __name__ == "__main__":
     app()
