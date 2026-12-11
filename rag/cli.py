@@ -2,10 +2,13 @@
 from pathlib import Path
 import typer, time, math
 # 自定义库
+from app.exceptions import LLMRateLimitError, LLMTimeoutError, LLMUpstreamError
+from rag.answer import answer as rag_answer
 from rag.embed import embed_texts
 from rag.chunking import chunk_pages
 from rag.loaders import extract_pdf
 from rag.retrieve import INDEX_FILE, build_index, search as retrieve_search
+
 
 app = typer.Typer(help="手搓 RAG 工具链：解析 → 分块 → 检索 → 问答", no_args_is_help=True)
 
@@ -110,6 +113,34 @@ def search(
         typer.echo(f"[{rank}] 分数 {h['score']:.4f}  chunk {h['chunk_index']}  "
                    f"第 {h['page_start']} 页起 / 第 {h['page_end']} 页止")
         typer.echo("    " + h["text"][:120].replace("\n", " "))
+
+@app.command()
+def ask(
+    question: str = typer.Argument(..., help="问题（自然语言）"),
+    top_k: int = typer.Option(5, "--top-k", help="检索前 K 块拼进上下文"),
+) -> None:
+    """检索 + 拼 prompt + 调模型：打印答案、引用块与 token 消耗。"""
+    try:
+        result = rag_answer(question, top_k=top_k)
+    except (LLMTimeoutError, LLMRateLimitError, LLMUpstreamError) as e:
+        typer.echo(f"模型调用失败：{e}")
+        raise typer.Exit(code=1)
+
+    typer.echo("=" * 60)
+    typer.echo(result["answer"])
+    typer.echo("=" * 60)
+    usage = result["usage"]
+    if usage:
+        typer.echo(
+            f"模型 {result['model']}  输入 {usage.prompt_tokens} tokens  "
+            f"输出 {usage.completion_tokens} tokens"
+        )
+    typer.echo(f"本次使用 {len(result['hits'])} 块：")
+    for rank, h in enumerate(result["hits"], 1):
+        typer.echo(
+            f"  [{rank}] 分数 {h['score']:.4f}  chunk {h['chunk_index']}  "
+            f"第 {h['page_start']} 页起、第 {h['page_end']} 页止"
+        )
 
 if __name__ == "__main__":
     app()
