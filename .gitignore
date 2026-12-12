@@ -7,3 +7,4 @@ chat.db
 scratch/
 rag/samples/*
 rag/.cache/
+docs/eval/runs/
