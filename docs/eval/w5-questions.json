@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "corpus": "rag/samples/threeBody.pdf",
+  "chunk_size": 500,
+  "overlap": 100,
+  "questions": [
+    {
+      "id": "q01",
+      "question": "三体问题是什么",
+      "type": "fact",
+      "key_facts": ["三个质量相同或相近的物体", "相互引力作用", "运动规律不可解析求解"],
+      "source_hint": {"chunk_index": 258, "page_start": 137, "page_end": 138},
+      "why": "跨页定义题：真值块必须能被召回，且答案要能逐字对上第 137 页"
+    },
+    {
+      "id": "q02",
+      "question": "为什么说三体问题在数学上不可解",
+      "type": "fact",
+      "key_facts": ["混沌系统", "微小扰动被无限放大", "长期行为不可预测"],
+      "source_hint": {"chunk_index": 298, "page_start": 158, "page_end": 159},
+      "also_supported_by": [{"chunk_index": 241, "page_start": 129, "page_end": 129}],
+      "why": "同一事实在多页重复出现（137/159/213），用来观察引用是'就近'还是'正确'"
+    },
+    {
+    "id": "q03",
+    "question": "叶文洁为什么向三体文明发送信息",
+    "type": "fact",
+    "key_facts": [
+        "文革中目睹父亲叶哲泰之死、自身遭受迫害",
+        "拒绝忘却，用理性目光直视人性的疯狂与偏执，长期思考人类恶的一面",
+        "认为人类文明只会像现在这样发展下去、无法自我拯救"
+    ],
+    "source_hint": {"chunk_index": 339, "page_start": 179, "page_end": 179},
+    "also_supported_by": [
+        {"chunk_index": 395, "page_start": 207, "page_end": 208},
+        {"chunk_index": 396, "page_start": 208, "page_end": 209}
+    ],
+    "why": "综合题：动机分散在三处、无单一因果句。原查询 Top-10 零动机块，改写为'绝望/人类文明/父亲'后才召回 → W7 query 改写的直接论据；chunk 334（176）记录她借发射实验私自发信，chunk 2357（1135-1136 大事年表）提供'1967 目睹父亲之死'索引"
+    },
+    {
+      "id": "q04",
+      "question": "三体人的社会制度如何选举",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "D5 已验证过的拒答题：书里只有专制与两档法律，没有选举流程"
+    },
+    {
+      "id": "q05",
+      "question": "作者刘慈欣本人对三体问题的研究经历是什么",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "第二道无答案题，且与'作者'沾边，专门试探模型是否拿自身知识补全"
+    }
+  ]
+}
