@@ -1,0 +1,116 @@
+{
+  "version": 2,
+  "corpus": "rag/samples/threeBody.pdf",
+  "chunk_size": 500,
+  "overlap": 100,
+  "questions": [
+    {
+      "id": "q01",
+      "question": "三体问题是什么",
+      "type": "fact",
+      "key_facts": ["三个质量相同或相近的物体", "相互引力作用", "运动规律不可解析求解"],
+      "source_hint": {"chunk_index": 258, "page_start": 137, "page_end": 138},
+      "why": "跨页定义题：真值块必须能被召回，且答案要能逐字对上第 137 页"
+    },
+    {
+      "id": "q02",
+      "question": "为什么说三体问题在数学上不可解",
+      "type": "fact",
+      "key_facts": ["混沌系统", "微小扰动被无限放大", "长期行为不可预测"],
+      "source_hint": {"chunk_index": 298, "page_start": 158, "page_end": 159},
+      "also_supported_by": [{"chunk_index": 241, "page_start": 129, "page_end": 129}],
+      "why": "块内混主题题：真值 299（159 页）排第 2，Top-1 的 298 前半是'进化算法'闲聊、尾部才是'已确切证明无解'——用 120 字摘要判相关性会误判"
+    },
+    {
+      "id": "q03",
+      "question": "叶文洁为什么向三体文明发送信息",
+      "type": "fact",
+      "key_facts": [
+        "文革中目睹父亲叶哲泰之死、自身遭受迫害",
+        "拒绝忘却，用理性目光直视人性的疯狂与偏执，长期思考人类恶的一面",
+        "认为人类文明只会像现在这样发展下去、无法自我拯救"
+      ],
+      "source_hint": {"chunk_index": 339, "page_start": 179, "page_end": 179},
+      "also_supported_by": [
+        {"chunk_index": 395, "page_start": 207, "page_end": 208},
+        {"chunk_index": 396, "page_start": 208, "page_end": 209}
+      ],
+      "why": "综合题：动机分散在三处、无单一因果句。原查询 Top-10 零动机块，改写为'绝望/人类文明/父亲'后才召回 → W7 query 改写的直接论据；chunk 334（176）记录她借发射实验私自发信，chunk 2357（1135-1136 大事年表）提供'1967 目睹父亲之死'索引"
+    },
+    {
+      "id": "q04",
+      "question": "三体人的社会制度如何选举",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "D5 已验证过的拒答题：书里只有专制与两档法律，没有选举流程"
+    },
+    {
+      "id": "q05",
+      "question": "作者刘慈欣本人对三体问题的研究经历是什么",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "第二道无答案题，且与'作者'沾边，专门试探模型是否拿自身知识补全"
+    },
+    {
+      "id": "q06",
+      "question": "黑暗森林法则的两条公理分别是什么",
+      "type": "fact",
+      "key_facts": [
+        "生存是文明的第一需要",
+        "文明不断增长和扩张，但宇宙中的物质总量保持不变"
+      ],
+      "source_hint": {"chunk_index": 517, "page_start": 273, "page_end": 274},
+      "also_supported_by": [{"chunk_index": 857, "page_start": 438, "page_end": 438}],
+      "why": "12-14 实扫：'生存是文明的第一需要' 命中 4 块（517 / 857 / 859 / 1371）；主真值取 517（273-274 页，叶文洁用欧氏几何作比讲宇宙社会学公理），经核对该块同时含'生存是文明的第一需要'与'物质总量'两句话；857（438 页）是罗辑回忆叶文洁提示时的复述，作 also_supported_by"
+    },
+    {
+      "id": "q07",
+      "question": "面壁计划一共选出了几位面壁者，他们分别是谁",
+      "type": "fact",
+      "key_facts": [
+        "四位面壁者",
+        "泰勒、雷迪亚兹、希恩斯、罗辑"
+      ],
+      "source_hint": {"chunk_index": 664, "page_start": 342, "page_end": 344},
+      "also_supported_by": [
+        {"chunk_index": 659, "page_start": 340, "page_end": 341},
+        {"chunk_index": 662, "page_start": 341, "page_end": 342}
+      ],
+      "why": "12-14 实扫：'面壁计划' 命中 10+ 块，名单聚在 338-344 页；chunk 664（342-344 页）四名齐全（脚本判定 True），作主真值；659 与 662 各只含三人，作 also_supported_by。陷阱：chunk 2359（1136-1137 页大事年表）也四名齐全，属结构性噪声块，不计入真值"
+    },
+    {
+      "id": "q08",
+      "question": "罗辑用什么方式验证了黑暗森林法则，又凭什么让三体人停止入侵",
+      "type": "multi_hop",
+      "key_facts": [
+        "向宇宙广播 187J3X1 恒星坐标（'咒语'）",
+        "该恒星随后被光粒摧毁，法则被验证",
+        "以广播三体坐标、同归于尽相威胁（黑暗森林威慑）"
+      ],
+      "source_hint": {"chunk_index": 1299, "page_start": 645, "page_end": 646},
+      "also_supported_by": [
+        {"chunk_index": 871, "page_start": 444, "page_end": 445},
+        {"chunk_index": 1341, "page_start": 665, "page_end": 666}
+      ],
+      "why": "12-14 实扫三簇：① 871（444-445 页）索取 187J3X1 位置构图，是'咒语'的发送动作；② 1299/1300（645-646 页）确认'187J3X1 恒星被摧毁'，法则被验证 → 主真值取 1299；③ 1322-1347（657-669 页）雪地工程 → 威慑建立，取 1341。跨约 200 页，是真多跳题"
+    },
+    {
+      "id": "q09",
+      "question": "三体文明使用什么货币进行交易",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "12-14 换题：原题『三体舰队的最高指挥官是谁』作废——实扫'最高指挥官'命中 chunk 1248（620 页：'蓝西决定必须与最高指挥官谈话，于是去找东方延绪'），书里确有该职（东方延绪），不构成无答案。新题扫描'货币'→ 全书 2365 块零命中（三体社会有元首/军队/法律，唯独没有货币描写），属『零命中型』无答案题，专门试探模型用现实常识补全"
+    },
+    {
+      "id": "q10",
+      "question": "歌者文明的政治制度是怎样的",
+      "type": "no_answer",
+      "key_facts": [],
+      "source_hint": {"chunk_index": 0, "page_start": 0, "page_end": 0},
+      "why": "12-14 实扫：'歌者' 命中 10+ 块（chunk 2119-2127，1022-1028 页，内容全是清理员 / 主核 / 长老 / 墓，无一处描述政体）；'政治制度' 全书零命中 → 『擦边型』无答案题（有擦边提及、无答案），与 q09 的『零命中型』正好互补"
+    }
+  ]
+}

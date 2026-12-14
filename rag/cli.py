@@ -8,6 +8,7 @@ from rag.embed import embed_texts
 from rag.chunking import chunk_pages
 from rag.loaders import extract_pdf
 from rag.retrieve import INDEX_FILE, build_index, search as retrieve_search
+from rag.bm25 import bm25_search
 
 
 app = typer.Typer(help="手搓 RAG 工具链：解析 → 分块 → 检索 → 问答", no_args_is_help=True)
@@ -141,6 +142,23 @@ def ask(
             f"  [{rank}] 分数 {h['score']:.4f}  chunk {h['chunk_index']}  "
             f"第 {h['page_start']} 页起、第 {h['page_end']} 页止"
         )
+
+@app.command()
+def bm25(
+    query: str = typer.Argument(..., help="问题（自然语言）"),
+    top_k: int = typer.Option(5, "--top-k", help="返回前 K 条"),
+) -> None:
+    """按问题走 BM25 字面检索：打印分数 / 页码 / 原文片段（形状对齐 search）。"""
+    hits = bm25_search(query, top_k=top_k)
+    if not hits:
+        typer.echo("没有命中任何块。")
+        raise typer.Exit(code=1)
+    typer.echo(f"查询: {query}  |  Top-{len(hits)}  |  BM25（k1={1.2} b={0.75}）")
+    for rank, h in enumerate(hits, 1):
+        typer.echo("-" * 60)
+        typer.echo(f"[{rank}] 分数 {h['score']:.4f}  chunk {h['chunk_index']}  "
+                   f"第 {h['page_start']} 页起 / 第 {h['page_end']} 页止")
+        typer.echo("    " + h["text"][:120].replace("\n", " "))
 
 if __name__ == "__main__":
     app()
